@@ -1,13 +1,13 @@
 #!name=CapCut Clean Patch
-#!desc=Tách nhánh VIP và mở khóa danh sách hiệu ứng CapCut
+#!desc=Mở khóa danh sách hiệu ứng CapCut (bản gọn)
 #!system=ios
 
 [Header Rewrite]
-^https:\/\/.*capcutapi\.com\/.* header-del If-None-Match
-^https:\/\/.*capcutapi\.com\/.* header-del If-Modified-Since
+^https:\/\/.*capcutapi\.com\/(effect|material|commerce).* header-del If-None-Match
+^https:\/\/.*capcutapi\.com\/(effect|material|commerce).* header-del If-Modified-Since
 
 [Script]
-capcut_clean = type=http-response,pattern=^https:\/\/.*capcutapi\.com\/(effect|lv|commerce|api|material)(\/|\?|$).*,requires-body=1,max-size=5242880,timeout=15,script-path=https://raw.githubusercontent.com/LeeTee0/LeeQuangThang/main/capcut_clean.js
+capcut_clean = type=http-response,pattern=^https:\/\/.*capcutapi\.com\/(effect|material|commerce)(\/|\?|$).*,requires-body=1,max-size=5242880,timeout=15,script-path=https://raw.githubusercontent.com/LeeTee0/LeeQuangThang/main/capcut_clean.js
 
 [MITM]
-hostname = %APPEND% *.capcutapi.com, *.capcut.com
+hostname = %APPEND% *.capcutapi.com, -passport*.capcutapi.com, -mon*.capcutapi.com
