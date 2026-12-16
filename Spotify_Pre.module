@@ -14,14 +14,14 @@ DOMAIN-SUFFIX,log.spotify.com,REJECT
 DOMAIN,gabo-receiver-service.spotify.com,REJECT
 
 [Header Rewrite]
-# Xóa header kiểm tra cache để ép server luôn trả về mã 200 kèm dữ liệu đầy đủ cho script sửa
 ^https:\/\/(spclient\.wg|api-partner)\.spotify\.com\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize) header-del If-None-Match
 ^https:\/\/(spclient\.wg|api-partner)\.spotify\.com\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize) header-del If-Modified-Since
 
 [URL Rewrite]
-# Trả về JSON rỗng {} thay vì body trắng để tránh trình phát bị khựng khi chặn quảng cáo
 ^https:\/\/spclient\.wg\.spotify\.com\/(ads|ad-logic)\/ - reject-dict
 
 [Script]
 spotify_protobuf_patch = type=http-response, pattern=^https:\/\/(spclient\.wg|api-partner)\.spotify\.com\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize), requires-body=true, binary-body-mode=true, max-size=0, script-path=https://raw.githubusercontent.com/LeeTee0/LeeQuangThang/refs/heads/main/spotify_custom.js
+
+[MITM]
 hostname = %APPEND% spclient.wg.spotify.com, api-partner.spotify.com, *.spotify.com
