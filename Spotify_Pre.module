@@ -6,6 +6,8 @@
 force-http-engine-hosts = %APPEND% *.spotify.com, spclient.wg.spotify.com
 
 [Rule]
+# Ép tải file script từ GitHub qua Proxy để tránh lỗi kết nối kCFErrorDomainCFNetwork
+DOMAIN,raw.githubusercontent.com,PROXY
 DOMAIN-SUFFIX,adeventtracker.spotify.com,REJECT
 DOMAIN-SUFFIX,ads-fa.spotify.com,REJECT
 DOMAIN-SUFFIX,analytics.spotify.com,REJECT
@@ -21,7 +23,7 @@ DOMAIN,gabo-receiver-service.spotify.com,REJECT
 ^https:\/\/spclient\.wg\.spotify\.com\/(ads|ad-logic)\/ - reject-dict
 
 [Script]
-spotify_protobuf_patch = type=http-response, pattern=^https:\/\/(spclient\.wg|api-partner)\.spotify\.com\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize), requires-body=true, binary-body-mode=true, max-size=0, script-path=https://raw.githubusercontent.com/LeeTee0/LeeQuangThang/refs/heads/main/spotify_custom.js
+spotify_protobuf_patch = type=http-response, pattern=^https:\/\/(spclient\.wg|api-partner)\.spotify\.com\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize), requires-body=true, binary-body-mode=true, max-size=0, script-path=https://raw.githubusercontent.com/LeeTee0/LeeQuangThang/main/spotify_custom.js
 
 [MITM]
 hostname = %APPEND% spclient.wg.spotify.com, api-partner.spotify.com, *.spotify.com
