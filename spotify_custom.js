@@ -4,53 +4,58 @@ const spotifyJson = {"options":{"java_package":"com.smile.spotify.model"},"neste
 const resStatus = $response.status || $response.statusCode;
 
 if (resStatus !== 200) {
-    console.log(`[Spotify Patch] Bỏ qua vì mã trạng thái HTTP là: ${resStatus}`);
+    console.log(`[Spotify Patch] Bỏ qua, HTTP status: ${resStatus}`);
     $done({});
 } else {
     const url = $request.url;
     const method = $request.method;
-
-    // Lấy dữ liệu nhị phân chuẩn cho Shadowrocket ($response.bodyBytes)
-    const rawBytes = $response.bodyBytes || $response.body;
+    const isQuanX = typeof $task !== "undefined";
+    const rawBytes = isQuanX ? $response.bodyBytes : ($response.body || $response.bodyBytes);
 
     if (!rawBytes || method !== "POST") {
         $done({});
     } else {
         try {
-            const binaryBody = new Uint8Array(rawBytes);
+            const binaryBody = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
             let accountAttributesMapObj = null;
             let encodedBody = null;
 
             if (url.includes("bootstrap/v1/bootstrap")) {
                 const bootstrapType = protobuf.Root.fromJSON(spotifyJson).lookupType("BootstrapResponse");
                 const bootstrapObj = bootstrapType.decode(binaryBody);
-
                 accountAttributesMapObj = bootstrapObj?.ucsResponseV0?.success?.customization?.success?.accountAttributesSuccess?.accountAttributes;
+
                 if (accountAttributesMapObj) {
                     processMapObj(accountAttributesMapObj);
                     encodedBody = bootstrapType.encode(bootstrapObj).finish();
-                    console.log("[Spotify Patch] Đã cập nhật thành công gói bootstrap");
+                    console.log("[Spotify Patch] Đã vá thành công gói bootstrap");
                 }
             } else if (url.includes("user-customization-service/v1/customize")) {
                 const ucsType = protobuf.Root.fromJSON(spotifyJson).lookupType("UcsResponseWrapper");
                 const ucsMessage = ucsType.decode(binaryBody);
-
                 accountAttributesMapObj = ucsMessage?.success?.accountAttributesSuccess?.accountAttributes;
+
                 if (accountAttributesMapObj) {
                     processMapObj(accountAttributesMapObj);
                     encodedBody = ucsType.encode(ucsMessage).finish();
-                    console.log("[Spotify Patch] Đã cập nhật thành công gói customize");
+                    console.log("[Spotify Patch] Đã vá thành công gói customize");
                 }
             }
 
             if (encodedBody) {
-                // Trả về ArrayBuffer đúng chuẩn Shadowrocket
-                const finalBuffer = encodedBody.buffer.slice(
-                    encodedBody.byteOffset,
-                    encodedBody.byteLength + encodedBody.byteOffset
-                );
-                $done({ bodyBytes: finalBuffer });
+                if (isQuanX) {
+                    $done({
+                        bodyBytes: encodedBody.buffer.slice(
+                            encodedBody.byteOffset,
+                            encodedBody.byteLength + encodedBody.byteOffset
+                        )
+                    });
+                } else {
+                    // Shadowrocket yêu cầu trả về khóa "body" dạng Uint8Array
+                    $done({ body: encodedBody });
+                }
             } else {
+                console.log("[Spotify Patch] Không tìm thấy accountAttributes trong phản hồi");
                 $done({});
             }
         } catch (err) {
@@ -65,7 +70,6 @@ function processMapObj(accountAttributesMapObj) {
     expireDate.setMonth(expireDate.getMonth() + 1);
     const endDateStr = expireDate.toISOString().split('.')[0] + "Z";
 
-    // Mở khóa điều khiển trình phát (tua, chọn bài, tắt ép shuffle)
     accountAttributesMapObj['on-demand'] = { boolValue: true };
     accountAttributesMapObj['unrestricted'] = { boolValue: true };
     accountAttributesMapObj['shuffle'] = { boolValue: false };
@@ -74,11 +78,9 @@ function processMapObj(accountAttributesMapObj) {
     accountAttributesMapObj['smart-shuffle'] = { stringValue: 'AVAILABLE' };
     accountAttributesMapObj['shuffle-algorithm'] = { stringValue: 'RANDOM' };
 
-    // Chặn quảng cáo và tab khuyến mãi
     accountAttributesMapObj['ads'] = { boolValue: false };
     accountAttributesMapObj['nft-disabled'] = { stringValue: '1' };
 
-    // Thiết lập trạng thái tài khoản phía giao diện
     accountAttributesMapObj['type'] = { stringValue: 'premium' };
     accountAttributesMapObj['catalogue'] = { stringValue: 'premium' };
     accountAttributesMapObj['player-license'] = { stringValue: 'premium' };
@@ -88,7 +90,6 @@ function processMapObj(accountAttributesMapObj) {
     accountAttributesMapObj['subscription-enddate'] = { stringValue: endDateStr };
     accountAttributesMapObj['product-expiry'] = { stringValue: endDateStr };
 
-    // Các tính năng bổ trợ giao diện
     accountAttributesMapObj['mobile'] = { boolValue: true };
     accountAttributesMapObj['libspotify'] = { boolValue: true };
     accountAttributesMapObj['high-bitrate'] = { boolValue: true };
